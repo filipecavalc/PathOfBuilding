@@ -10,7 +10,7 @@ The server is **off by default**.
 ## Installing this version
 
 1. Download `PathOfBuilding-MCP-Portable.zip` from this fork's
-   [latest release](https://github.com/filipecavalc/PathOfBuilding/releases/latest).
+   [latest release](https://github.com/filipecavalc/PathOfBuilding-mcp/releases/latest).
 2. Extract it to a new, empty folder (not over another Path of Building) and run `Path of Building.exe`.
 3. Turn the server on as described below.
 
@@ -155,3 +155,9 @@ or `beta` with *Opt-in to weekly beta test builds* ticked, so both must hold our
 never use *Sync fork* on them, or installs update to the official version and lose the server. `manifest.xml` on
 `feature/mcp-server` stays as upstream has it. To bring in a new official
 version, merge its tag from upstream into `feature/mcp-server` through a pull request, then release.
+
+**Repository name.** This fork was renamed from `filipecavalc/PathOfBuilding` to `filipecavalc/PathOfBuilding-mcp`. Installs
+of 2.69.0-mcp.1 and -mcp.2 still download from `raw.githubusercontent.com/filipecavalc/PathOfBuilding/...`, which GitHub
+serves from the renamed repository until they apply an update that brings the new name. Never create a repository named
+`filipecavalc/PathOfBuilding` again (forking upstream into this account picks that name by default): it would take over
+the old name, and those installs would update to the official version and lose the server.
