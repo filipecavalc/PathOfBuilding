@@ -1,6 +1,8 @@
 # Path of Building Community
 ## Welcome to Path of Building, an offline build planner for Path of Exile!
 
+> **This fork adds a local MCP server.** To install this version, see [Installing this version](docs/mcp.md#installing-this-version).
+
 <p float="middle">
   <img alt="Tree tab" src="https://github.com/user-attachments/assets/0826b7ab-84ba-440f-be52-2f216f13e75c" width="48%" />
   <img alt="Items tab" src="https://github.com/user-attachments/assets/e5af1326-7e22-43d8-ab12-aa5500da611a" width="48%" />
