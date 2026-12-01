@@ -149,6 +149,7 @@ application. Lua changes need Path of Building restarted, and the MCP client rec
 official release it contains followed by `-mcp.N` (`2.69.0-mcp.1`, `2.69.0-mcp.2`, then `2.70.0-mcp.1` once 2.70.0 is
 merged in). It runs the specs, rewrites `manifest.xml` with `.github/mcp_release.py` (new hashes, the version, download
 URLs pointing at this fork), builds and checks the portable zip, tags `v<version>`, publishes the release, and moves the
-`mcp-release` branch to that commit. Installs read `manifest.xml` and download changed files from `mcp-release`, so only
-the workflow moves it, and `manifest.xml` on `feature/mcp-server` stays as upstream has it. To bring in a new official
+`mcp-release`, `master` and `beta` branches to that commit. Installs read `manifest.xml` and download changed files from
+`mcp-release`, or from `master` (`beta` with the beta option on) once Options has been saved, since saving switches the
+install's branch. Only the workflow moves those three, and `manifest.xml` on `feature/mcp-server` stays as upstream has it. To bring in a new official
 version, merge its tag from upstream into `feature/mcp-server` through a pull request, then release.

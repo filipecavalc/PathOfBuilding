@@ -77,5 +77,8 @@ jobs:
           gh release create "v$VERSION" "$ZIP_NAME" --verify-tag --latest \
             --title "Path of Building + MCP $VERSION" \
             --notes-file notes.md --generate-notes ${previous:+--notes-start-tag "$previous"}
-      - name: Move the branch installs update from
-        run: git push --force origin "HEAD:refs/heads/$RELEASE_BRANCH"
+      # Saving Options switches an install's branch to master, or to beta with the beta option on
+      # (main:SetManifestBranch in Modules/Main.lua), so those must hold the release too.
+      - name: Move the branches installs update from
+        run: |
+          git push --force origin "HEAD:refs/heads/$RELEASE_BRANCH" HEAD:refs/heads/master HEAD:refs/heads/beta
