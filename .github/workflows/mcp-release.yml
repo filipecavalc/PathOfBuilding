@@ -1,7 +1,7 @@
 name: MCP release
 run-name: MCP release ${{ inputs.version }}
 # Publishes this fork's portable zip of Path of Building (PoE1) with the MCP server, and moves the
-# mcp-release branch that installs update from. See "Installing this version" in docs/mcp.md.
+# branches installs update from (master and beta: see "Releasing" in docs/mcp.md).
 on:
   workflow_dispatch:
     inputs:
@@ -13,7 +13,10 @@ permissions:
 concurrency:
   group: mcp-release
 env:
-  RELEASE_BRANCH: mcp-release
+  # Installs update from master; Options switches them between master and beta on every Save.
+  # mcp-release is kept for installs of 2.69.0-mcp.1, which named it.
+  RELEASE_BRANCH: master
+  ALSO_PUSH_TO: beta mcp-release
   ZIP_NAME: PathOfBuilding-MCP-Portable.zip
   VERSION: ${{ inputs.version }}
 jobs:
@@ -77,8 +80,8 @@ jobs:
           gh release create "v$VERSION" "$ZIP_NAME" --verify-tag --latest \
             --title "Path of Building + MCP $VERSION" \
             --notes-file notes.md --generate-notes ${previous:+--notes-start-tag "$previous"}
-      # Saving Options switches an install's branch to master, or to beta with the beta option on
-      # (main:SetManifestBranch in Modules/Main.lua), so those must hold the release too.
       - name: Move the branches installs update from
         run: |
-          git push --force origin "HEAD:refs/heads/$RELEASE_BRANCH" HEAD:refs/heads/master HEAD:refs/heads/beta
+          refs="HEAD:refs/heads/$RELEASE_BRANCH"
+          for branch in $ALSO_PUSH_TO; do refs="$refs HEAD:refs/heads/$branch"; done
+          git push --force origin $refs
