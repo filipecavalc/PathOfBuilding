@@ -3,8 +3,8 @@
 Run from the repository root (Python 3.10+), in this order:
 
     python .github/mcp_release.py prepare --version 2.69.0-mcp.1 --repo owner/name
-    python .github/mcp_release.py package --branch mcp-release --out PoB.zip
-    python .github/mcp_release.py verify PoB.zip --version 2.69.0-mcp.1 --repo owner/name --branch mcp-release
+    python .github/mcp_release.py package --branch master --out PoB.zip
+    python .github/mcp_release.py verify PoB.zip --version 2.69.0-mcp.1 --repo owner/name --branch master
 
 `prepare` rewrites manifest.xml (new hashes, the version, and download URLs that point at this
 fork instead of upstream). `package` lays the files listed in manifest.xml out as an installed
