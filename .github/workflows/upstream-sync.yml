@@ -1,0 +1,134 @@
+name: Upstream sync
+# Once a day, looks for a new official release of Path of Building. When there is one that
+# feature/mcp-server does not have yet, merges it into a branch, runs the specs and opens a pull
+# request into feature/mcp-server. When the merge needs a person (conflicts, or changes to workflow
+# files, which this workflow's token cannot push), it opens an issue instead. Releasing stays
+# manual: after merging the pull request, run "MCP release" (see "Releasing" in docs/mcp.md).
+on:
+  schedule:
+    - cron: '17 9 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+concurrency:
+  group: upstream-sync
+env:
+  UPSTREAM: PathOfBuildingCommunity/PathOfBuilding
+  BASE: feature/mcp-server
+  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+jobs:
+  merge:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.find.outputs.tag }}
+      branch: ${{ steps.merge.outputs.branch }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.BASE }}
+          fetch-depth: 0
+      - name: Find a new official release
+        id: find
+        run: |
+          tag=$(gh release view --repo "$UPSTREAM" --json tagName -q .tagName)
+          git fetch --quiet --no-tags "https://github.com/$UPSTREAM" "refs/tags/$tag:refs/tags/$tag"
+          if git merge-base --is-ancestor "$tag" HEAD; then
+            echo "$BASE already has $tag"
+            exit 0
+          fi
+          if git ls-remote --exit-code origin "refs/heads/sync/$tag" >/dev/null; then
+            echo "sync/$tag already exists: its pull request is waiting"
+            exit 0
+          fi
+          if [ -n "$(gh issue list --state open --search "\"Merge upstream $tag\" in:title" --json number -q '.[].number')" ]; then
+            echo "An issue already asks to merge $tag by hand"
+            exit 0
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - name: Merge it into a branch
+        id: merge
+        if: steps.find.outputs.tag != ''
+        env:
+          TAG: ${{ steps.find.outputs.tag }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          workflows=$(git diff --name-only "HEAD...$TAG" -- .github/workflows)
+          conflicts=""
+          git checkout -b "sync/$TAG"
+          if ! git merge --no-ff --no-edit -m "Merge upstream $TAG" "$TAG"; then
+            conflicts=$(git diff --name-only --diff-filter=U)
+            if [ -z "$conflicts" ]; then
+              echo "::error::git merge $TAG failed without conflicts"
+              exit 1
+            fi
+            git merge --abort
+          fi
+          if [ -z "$conflicts" ] && [ -z "$workflows" ]; then
+            git push origin "sync/$TAG"
+            echo "branch=sync/$TAG" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          {
+            echo "Path of Building $TAG is out, and merging it into \`$BASE\` needs a person."
+            echo
+            if [ -n "$conflicts" ]; then
+              echo "Files with conflicts:"
+              echo "$conflicts" | sed 's/^/- `/; s/$/`/'
+              echo
+            fi
+            if [ -n "$workflows" ]; then
+              echo "It changes workflow files, which this workflow's token cannot push:"
+              echo "$workflows" | sed 's/^/- `/; s/$/`/'
+              echo
+            fi
+            echo "Merge \`$TAG\` from https://github.com/$UPSTREAM into a branch by hand, open a pull request into \`$BASE\`, then release."
+          } > issue.md
+          gh issue create --title "Merge upstream $TAG" --body-file issue.md
+  test:
+    needs: merge
+    if: needs.merge.outputs.branch != ''
+    runs-on: ubuntu-latest
+    container: ghcr.io/pathofbuildingcommunity/pathofbuilding-tests:latest
+    outputs:
+      result: ${{ steps.busted.outputs.result }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.merge.outputs.branch }}
+      - name: Run tests
+        id: busted
+        run: |
+          if busted --lua=luajit; then
+            echo "result=pass" >> "$GITHUB_OUTPUT"
+          else
+            echo "result=fail" >> "$GITHUB_OUTPUT"
+          fi
+  pull-request:
+    needs: [merge, test]
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ needs.merge.outputs.tag }}
+      BRANCH: ${{ needs.merge.outputs.branch }}
+      RESULT: ${{ needs.test.outputs.result }}
+    steps:
+      - name: Open the pull request
+        run: |
+          if [ "$RESULT" = "pass" ]; then
+            tests="The specs pass on the merged branch (\`busted --lua=luajit\`)."
+          else
+            tests="**The specs fail on the merged branch.** See the run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          fi
+          cat > body.md <<EOF
+          Merges the official [$TAG](https://github.com/$UPSTREAM/releases/tag/$TAG) into \`$BASE\`.
+
+          $tests
+
+          After merging, run the *MCP release* workflow from \`$BASE\` with \`${TAG#v}-mcp.1\`.
+          EOF
+          gh pr create --repo "$GITHUB_REPOSITORY" --base "$BASE" --head "$BRANCH" \
+            --title "Merge upstream $TAG" --body-file body.md

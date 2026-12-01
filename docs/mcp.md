@@ -150,5 +150,8 @@ official release it contains followed by `-mcp.N` (`2.69.0-mcp.1`, `2.69.0-mcp.2
 merged in). It runs the specs, rewrites `manifest.xml` with `.github/mcp_release.py` (new hashes, the version, download
 URLs pointing at this fork), builds and checks the portable zip, tags `v<version>`, publishes the release, and moves the
 `mcp-release` branch to that commit. Installs read `manifest.xml` and download changed files from `mcp-release`, so only
-the workflow moves it, and `manifest.xml` on `feature/mcp-server` stays as upstream has it. To bring in a new official
-version, merge its tag from upstream into `feature/mcp-server` through a pull request, then release.
+the workflow moves it, and `manifest.xml` on `feature/mcp-server` stays as upstream has it. New official versions come in
+through the *Upstream sync* workflow: once a day it looks for a new official release and, when `feature/mcp-server` does
+not have it, merges its tag into `sync/<tag>`, runs the specs and opens a pull request. When the merge has conflicts or
+changes workflow files (which its token cannot push), it opens an issue instead, and the tag is merged by hand. After the
+pull request is merged, release `<version>-mcp.1`.
