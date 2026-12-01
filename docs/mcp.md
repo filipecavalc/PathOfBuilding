@@ -7,6 +7,18 @@ Path of Building's own calculations, and every change shows in the window as if 
 
 The server is **off by default**.
 
+## Installing this version
+
+1. Download `PathOfBuilding-MCP-Portable.zip` from this fork's
+   [latest release](https://github.com/filipecavalc/PathOfBuilding/releases/latest).
+2. Extract it to a new, empty folder (not over another Path of Building) and run `Path of Building.exe`.
+3. Turn the server on as described below.
+
+The folder is self-contained: its builds and settings stay in it, apart from any official Path of Building you have. To
+keep using your builds folder, set it in **Options** → *Build save path*. This version updates itself from this fork,
+the same way the official one does: Path of Building checks on start and shows *Update Ready* at the bottom left. New
+official versions reach it once they are merged into this fork and released.
+
 ## Turning it on
 
 1. Open **Options** (bottom left) and, under *Application options*, click **Configure...** next to *Local MCP server*.
@@ -132,3 +144,11 @@ side-bar stats. Return names people understand, with ids only where a follow-up 
 **Tests.** `spec/System/TestMcp*_spec.lua` drive the protocol and the tools headless (`docker-compose up`, or
 `busted --lua=luajit -p TestMcp`). The socket layer and anything using `Deflate`/`Inflate` (build codes) need the real
 application. Lua changes need Path of Building restarted, and the MCP client reconnected, to take effect.
+
+**Releasing.** Run the *MCP release* workflow in the fork's Actions tab from `feature/mcp-server`, with the version of the
+official release it contains followed by `-mcp.N` (`2.69.0-mcp.1`, `2.69.0-mcp.2`, then `2.70.0-mcp.1` once 2.70.0 is
+merged in). It runs the specs, rewrites `manifest.xml` with `.github/mcp_release.py` (new hashes, the version, download
+URLs pointing at this fork), builds and checks the portable zip, tags `v<version>`, publishes the release, and moves the
+`mcp-release` branch to that commit. Installs read `manifest.xml` and download changed files from `mcp-release`, so only
+the workflow moves it, and `manifest.xml` on `feature/mcp-server` stays as upstream has it. To bring in a new official
+version, merge its tag from upstream into `feature/mcp-server` through a pull request, then release.
